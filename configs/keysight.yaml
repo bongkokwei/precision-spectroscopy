@@ -124,10 +124,10 @@ process:
 
   # Step 6: resonance fits.
   resonances:
-    expected_fwhm_hz: 2.0e+8  # order of magnitude only, the real linewidth
+    expected_fwhm_hz: 2.0e+9  # order of magnitude only, the real linewidth
                               # comes out of the fit. 200 MHz matches the
                               # 20260813 ring (185-266 MHz over 125 modes)
-    snr: 50.0                # much higher than anchors.snr: this ring's
+    snr: 10.0                # much higher than anchors.snr: this ring's
                               # resonances stand ~400x the sample noise, so a
                               # low threshold finds noise inside their wings
     window_fwhm: 4.0          # fit half-window = this many expected FWHM ...
@@ -241,14 +241,14 @@ heater:
     com_port: "COM3"            # "/dev/ttyUSB0" on Linux
     baud_rate: 9600
     channel: 32                  # DAC channel wired to the heater
-    v_max: 20.0                 # hard clamp; current limit = 1.1 * V / load_ohm
+    v_max: 10.0                 # hard clamp; current limit = 1.1 * V / load_ohm
   load_ohm: 6                  # heater resistance: DG952 load setting, voltage_ctrl current limit, aux_track power
   start_v: 0.0
-  stop_v: 20.0
-  steps: 401                     # voltage points (linspace), ~100 mV per step
+  stop_v: 10.0
+  steps: 201                     # voltage points (linspace), ~100 mV per step
   settle_s: 2.0                 # wait after setting voltage before acquiring
   window_ghz: 600.0              # frequency window around the target resonance
-  target_thz: 193.41           # ≈ 1580 nm; nearest resonance in the cold scan
+  target_thz: 191.6           # ≈ 1580 nm; nearest resonance in the cold scan
   save_all_scans: true         # true keeps every per-step scan.h5 (~1 GB each)
 
 run:
