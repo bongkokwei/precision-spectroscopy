@@ -94,12 +94,18 @@ def plot_vs_voltage(rows: list[dict], out_path: Path) -> Path:
         sc = ax3.scatter(av, nm, s=4 + 30 * np.abs(dev) / lim, c=dev,
                          cmap="coolwarm", vmin=-lim, vmax=lim, edgecolors="k", linewidths=0.3)
         # Inset, not ax=ax3: stealing width from ax3 would misalign the shared x axis.
-        fig.colorbar(sc, cax=ax3.inset_axes([1.02, 0, 0.03, 1]),
+        # Starts at 1.20 to clear the THz axis on the right.
+        fig.colorbar(sc, cax=ax3.inset_axes([1.20, 0, 0.03, 1]),
                      label="Deviation from fit (MHz)")
     else:
         ax3.text(0.5, 0.5, "no AMX candidates", ha="center", va="center",
                  transform=ax3.transAxes)
     ax3.set_ylabel("AMX wavelength (nm)")
+    def nm_thz(x):  # nm <-> THz, its own inverse
+        with np.errstate(divide="ignore"):  # matplotlib probes x=0
+            return dispersion.C_M_S / 1e3 / np.asarray(x, dtype=float)
+
+    ax3.secondary_yaxis("right", functions=(nm_thz, nm_thz)).set_ylabel("Frequency (THz)")
     ax3.set_xlabel("Heater voltage (V)")
     for ax in (ax1, ax2, ax3):
         ax.grid(alpha=0.3)
