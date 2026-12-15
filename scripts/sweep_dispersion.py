@@ -80,9 +80,9 @@ def plot_vs_voltage(rows: list[dict], out_path: Path) -> Path:
 
     v = [r["voltage_v"] for r in rows]
     fig, (ax1, ax2, ax3) = plt.subplots(3, 1, sharex=True, figsize=(6, 8))
-    ax1.plot(v, [r["d1_ghz"] for r in rows], "o-")
+    ax1.plot(v, [r["d1_ghz"] for r in rows], "o-", ms=3, lw=0.8)
     ax1.set_ylabel("D1/2π (GHz)")
-    ax2.plot(v, [r["d2_khz"] for r in rows], "o-")
+    ax2.plot(v, [r["d2_khz"] for r in rows], "o-", ms=3, lw=0.8)
     ax2.set_ylabel("D2/2π (kHz)")
 
     # Every AMX candidate: area ∝ |deviation|, colour = sign of the shift.
@@ -91,7 +91,7 @@ def plot_vs_voltage(rows: list[dict], out_path: Path) -> Path:
     if amx:
         av, nm, dev = np.array(amx).T
         lim = np.abs(dev).max()
-        sc = ax3.scatter(av, nm, s=20 + 200 * np.abs(dev) / lim, c=dev,
+        sc = ax3.scatter(av, nm, s=4 + 30 * np.abs(dev) / lim, c=dev,
                          cmap="coolwarm", vmin=-lim, vmax=lim, edgecolors="k", linewidths=0.3)
         # Inset, not ax=ax3: stealing width from ax3 would misalign the shared x axis.
         fig.colorbar(sc, cax=ax3.inset_axes([1.02, 0, 0.03, 1]),
@@ -101,6 +101,8 @@ def plot_vs_voltage(rows: list[dict], out_path: Path) -> Path:
                  transform=ax3.transAxes)
     ax3.set_ylabel("AMX wavelength (nm)")
     ax3.set_xlabel("Heater voltage (V)")
+    for ax in (ax1, ax2, ax3):
+        ax.grid(alpha=0.3)
     fig.tight_layout()
     fig.savefig(out_path, dpi=200, bbox_inches="tight")
     plt.close(fig)
