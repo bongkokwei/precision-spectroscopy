@@ -27,7 +27,9 @@ def test_pairs_voltages_and_skips_failures(tmp_path, monkeypatch):
         if n == 2:
             raise ValueError("no resonances")
         return {"d1_hz": 100e9 + n, "d2_hz": 1e3 * n, "rms_hz": 1e6,
-                "n_kept": 10, "amx": [{"mu": -3}], "mu": None, "f0_hz": None}
+                "n_kept": 10, "mu": None, "f0_hz": None,
+                "amx": [{"mu": -3, "lambda_nm": 1550.0 + n, "deviation_hz": -40e6},
+                        {"mu": 5, "lambda_nm": 1540.0, "deviation_hz": 10e6}]}
 
     monkeypatch.setattr(sd.dispersion, "dispersion_of", fake)
     assert sd.main([str(tmp_path)]) == 1  # one step failed
@@ -38,6 +40,9 @@ def test_pairs_voltages_and_skips_failures(tmp_path, monkeypatch):
         ("0.0", "1.0", "20261215-100001"),
         ("2.0", "3.0", "20261215-100003"),
     ]
-    assert rows[0]["amx_mu"] == "-3"
+    assert rows[0]["amx_mu"] == "-3 5"
+    assert rows[0]["amx_nm"] == "1551.0000 1540.0000"
+    assert rows[0]["amx_dev_mhz"] == "-40.00 +10.00"
+    assert "amx" not in rows[0]
     assert (tmp_path / "dispersion_vs_voltage.png").exists()
     assert np.isclose(float(rows[1]["d1_ghz"]), 100.0)

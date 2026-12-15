@@ -28,7 +28,11 @@ import numpy as np
 
 from spectro import dispersion
 
-FIELDS = ["voltage_v", "d1_ghz", "d2_khz", "rms_mhz", "n_kept", "n_amx", "amx_mu", "run"]
+# amx_* hold every candidate, strongest first, space-separated. amx_mu is
+# relative to the resonance nearest ref_nm, which can move once the heater tunes
+# past FSR/2, so compare AMXs across voltages by amx_nm, not by mu.
+FIELDS = ["voltage_v", "d1_ghz", "d2_khz", "rms_mhz", "n_kept", "n_amx",
+          "amx_mu", "amx_nm", "amx_dev_mhz", "run"]
 
 
 def step_scans(sweep_dir: Path) -> tuple[np.ndarray, list[Path]]:
@@ -63,7 +67,10 @@ def row_for(v: float, h5_path: Path, plots: bool) -> dict:
         "n_kept": d["n_kept"],
         "n_amx": len(d["amx"]),
         "amx_mu": " ".join(str(a["mu"]) for a in d["amx"]),
+        "amx_nm": " ".join(f"{a['lambda_nm']:.4f}" for a in d["amx"]),
+        "amx_dev_mhz": " ".join(f"{a['deviation_hz'] / 1e6:+.2f}" for a in d["amx"]),
         "run": h5_path.parent.name,
+        "amx": d["amx"],  # for the plot only; not a CSV column
     }
 
 
@@ -72,14 +79,30 @@ def plot_vs_voltage(rows: list[dict], out_path: Path) -> Path:
     import matplotlib.pyplot as plt
 
     v = [r["voltage_v"] for r in rows]
-    fig, (ax1, ax2) = plt.subplots(2, 1, sharex=True, figsize=(6, 6))
+    fig, (ax1, ax2, ax3) = plt.subplots(3, 1, sharex=True, figsize=(6, 8))
     ax1.plot(v, [r["d1_ghz"] for r in rows], "o-")
     ax1.set_ylabel("D1/2π (GHz)")
     ax2.plot(v, [r["d2_khz"] for r in rows], "o-")
     ax2.set_ylabel("D2/2π (kHz)")
-    ax2.set_xlabel("Heater voltage (V)")
+
+    # Every AMX candidate: area ∝ |deviation|, colour = sign of the shift.
+    amx = [(r["voltage_v"], a["lambda_nm"], a["deviation_hz"] / 1e6)
+           for r in rows for a in r["amx"]]
+    if amx:
+        av, nm, dev = np.array(amx).T
+        lim = np.abs(dev).max()
+        sc = ax3.scatter(av, nm, s=20 + 200 * np.abs(dev) / lim, c=dev,
+                         cmap="coolwarm", vmin=-lim, vmax=lim, edgecolors="k", linewidths=0.3)
+        # Inset, not ax=ax3: stealing width from ax3 would misalign the shared x axis.
+        fig.colorbar(sc, cax=ax3.inset_axes([1.02, 0, 0.03, 1]),
+                     label="Deviation from fit (MHz)")
+    else:
+        ax3.text(0.5, 0.5, "no AMX candidates", ha="center", va="center",
+                 transform=ax3.transAxes)
+    ax3.set_ylabel("AMX wavelength (nm)")
+    ax3.set_xlabel("Heater voltage (V)")
     fig.tight_layout()
-    fig.savefig(out_path, dpi=200)
+    fig.savefig(out_path, dpi=200, bbox_inches="tight")
     plt.close(fig)
     return out_path
 
@@ -113,7 +136,7 @@ def main(argv: list[str] | None = None) -> int:
 
     csv_path = args.sweep_dir / "dispersion_vs_voltage.csv"
     with open(csv_path, "w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=FIELDS)
+        w = csv.DictWriter(f, fieldnames=FIELDS, extrasaction="ignore")
         w.writeheader()
         w.writerows(rows)
     print(f"wrote {csv_path}")
